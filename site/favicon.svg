@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><title>Pisina Prokat - Spartakos</title>
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#4f5d2a"/>
+<path d="M12 24 32 11l20 13z" fill="none" stroke="#fffdf6" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M17 27v9M25 27v9M39 27v9M47 27v9" stroke="#fffdf6" stroke-width="3" stroke-linecap="round"/>
+<circle cx="32" cy="34" r="6.5" fill="#ee6a4f"/>
+<path d="M9 42c4 0 4-3 8-3s4 3 8 3 4-3 7-3 4 3 7 3 4-3 8-3 4 3 8 3" fill="none" stroke="#7cc4f0" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M9 50c4 0 4-3 8-3s4 3 8 3 4-3 7-3 4 3 7 3 4-3 8-3 4 3 8 3" fill="none" stroke="#fffdf6" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
