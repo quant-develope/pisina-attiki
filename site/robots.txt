@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pisina-attiki.unknwn-creation.workers.dev/sitemap.xml
+Sitemap: https://pools-installation.com/sitemap.xml
