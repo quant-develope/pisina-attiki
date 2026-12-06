@@ -9,3 +9,5 @@ Sixth pools site: prefab pools all over Attica, 70 pages in Greek and English (3
 - Deploy: Cloudflare Workers Builds, worker `pisina-attiki` (`wrangler.jsonc`, `worker.js`). Push to `main` = deploy.
 - `SITE_URL` in `wrangler.jsonc` is a guess until the real address is known; then rebuild, push, and set `REDIRECT` to "on".
 - Quote form: POST /api/lead, emailed via Cloudflare Email Routing to pisina.gr@gmail.com (same as the other pool sites).
+
+Builds: push to `main` starts Cloudflare Workers Builds through the Cloudflare GitHub app. If a push gets no "Workers Builds" check on GitHub, the app link is broken (happened 2026-12-04, reconnected 2026-12-06): GitHub → Settings → Applications → Cloudflare Workers and Pages.
