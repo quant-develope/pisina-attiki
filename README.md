@@ -1,5 +1,11 @@
 # Pisina Prokat - Spartakos (Attica)
 
+> **2026-12-26: this site is merged into spartakos-pisina.com.** `worker.js` now answers every request with a
+> permanent 301 to the closest page of the main site (map in `TARGET`). The owner chose one strong site
+> instead of several similar ones. The old pages are kept in `site/` and `src/`; to bring the site back,
+> restore the previous `worker.js` from git history.
+
+
 Sixth pools site: prefab pools all over Attica, 70 pages in Greek and English (35 per language).
 
 - Generator: `python3 src/build.py` rewrites `site/` (commit `src/` and `site/`).

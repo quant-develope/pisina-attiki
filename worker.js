@@ -1,100 +1,93 @@
-// Worker "pisina-attiki" (sixth site, Pisina Prokat - Spartakos, Attica): serves site/ as static assets, 301s other hostnames to SITE_URL when REDIRECT is "on",
-// and handles POST /api/lead from the quote form.
-// A lead is emailed to the owner through Cloudflare Email Routing (binding LEAD in wrangler.jsonc).
-// The sender address must be on the domain, and the destination must be verified in Email Routing.
-import { EmailMessage } from "cloudflare:email";
+// Worker "pisina-attiki": since 2026-12-26 this site is merged into the main site spartakos-pisina.com.
+// The owner chose one strong site instead of several similar ones (Google treats a group of near-identical
+// sites with the same phone and address as a doorway network). Every request gets a permanent 301
+// to the closest page of the main site, so links and Google signals move there.
+// The old pages stay in site/ and in git history; to undo, restore worker.js from git.
 
-const FROM = "form@spartakos-pisina.com";
-const TO = "pisina.gr@gmail.com";
-const MAX_FIELD = 2000;
+const MAIN = "https://spartakos-pisina.com";
 
-// The owner reads leads in Greek: answers chosen on the English pages (and the language itself)
-// are turned into the Greek wording of the same option before the email is written.
-const TR = {
-  "English": "Αγγλικά",
-  "Athens / Piraeus": "Αθήνα / Πειραιάς",
-  "Northern suburbs": "Βόρεια προάστια",
-  "Southern suburbs": "Νότια προάστια",
-  "Mesogeia": "Μεσόγεια",
-  "East Attica": "Ανατολική Αττική",
-  "West Attica": "Δυτική Αττική",
-  "Salamina / Aegina": "Σαλαμίνα / Αίγινα",
-  "Outside Attica": "Εκτός Αττικής",
-  "New garden pool": "Νέα πισίνα στον κήπο",
-  "Pool for a small yard or roof": "Πισίνα σε μικρή αυλή ή ταράτσα",
-  "Infinity / overflow pool": "Πισίνα υπερχείλισης",
-  "Spa with hydromassage": "Spa με υδρομασάζ",
-  "Renovating an existing pool": "Ανακαίνιση υπάρχουσας πισίνας",
-  "Not sure yet, I want advice": "Δεν ξέρω ακόμα, θέλω συμβουλή",
+// old path on this site -> page of spartakos-pisina.com
+const TARGET = {
+  "/": "/pisines-prokat-attiki/",
+  "/adeia-mikris-klimakas-pisinas/": "/egkrisi-mikris-klimakas-pisina/",
+  "/anakainisi-pisinas-attiki/": "/anakainisi-pisinas-prokat/",
+  "/aporrito/": "/privacy-policy/",
+  "/en/": "/en/pisines-prokat-attiki/",
+  "/en/attica-climate-pool-season/": "/en/pote-na-kataskevasete-pisina/",
+  "/en/contact/": "/en/contacts/",
+  "/en/family-pool-shallow-end/": "/en/oikogeneiaki-pisina/",
+  "/en/faq/": "/en/syxnes-erotiseis/",
+  "/en/filling-a-pool-water/": "/en/gemisma-pisinas/",
+  "/en/how-we-work/": "/en/kataskevi-pisinas-prokat-vimata/",
+  "/en/infinity-overflow-pool/": "/en/pisines-me-kanali-ypercheilisis/",
+  "/en/our-pools/": "/en/ta-erga-mas/",
+  "/en/pool-for-villa-airbnb/": "/en/pisina-gia-vila/",
+  "/en/pool-maintenance/": "/en/syntirisi-pisinas/",
+  "/en/pool-membrane-colours/": "/en/chromata-liner-pisinas/",
+  "/en/pool-on-sloping-plot/": "/en/pisina-se-epiklines-oikopedo/",
+  "/en/pool-permit-small-scale-works/": "/en/egkrisi-mikris-klimakas-pisina/",
+  "/en/pool-plant-room/": "/en/michanostasio-pisinas/",
+  "/en/pool-renovation-attica/": "/en/anakainisi-pisinas-prokat/",
+  "/en/prefab-pool-athens-piraeus/": "/en/pisina-prokat-peiraias/",
+  "/en/prefab-pool-cost-factors/": "/en/kostos-pisinas/",
+  "/en/prefab-pool-glyfada-voula-varkiza/": "/en/pisina-prokat-glyfada/",
+  "/en/prefab-pool-mesogeia/": "/en/pisina-prokat-pallini-gerakas/",
+  "/en/prefab-pool-northern-suburbs-athens/": "/en/pisina-prokat-kifisia/",
+  "/en/prefab-pool-oropos-kapandriti/": "/en/pisina-prokat-oropos/",
+  "/en/prefab-pool-penteli-melissia/": "/en/pisina-prokat-penteli-melissia/",
+  "/en/prefab-pool-rafina-marathon/": "/en/pisina-prokat-rafina-pikermi/",
+  "/en/prefab-pool-salamina-aegina/": "/en/pisina-prokat-salamina/",
+  "/en/prefab-pool-saronida-lavreotiki/": "/en/pisina-prokat-lagonisi-saronida/",
+  "/en/prefab-pool-west-attica/": "/en/pisina-prokat-megara-kineta/",
+  "/en/prefab-pools-attica/": "/en/pisines-prokat-attiki/",
+  "/en/prefab-vs-concrete-pool/": "/en/typoi-pisinas-kataskevi/",
+  "/en/privacy/": "/en/privacy-policy/",
+  "/en/raised-pool/": "/en/yperypsomeni-pisina-prokat/",
+  "/en/rectangular-garden-pool/": "/en/pisines-prokat/",
+  "/en/rooftop-pool/": "/en/pisina-se-polykatoikia/",
+  "/en/small-courtyard-pool/": "/en/mikri-pisina-avli/",
+  "/en/spa-pool-hydromassage/": "/en/mini-pisina/",
+  "/epikoinonia/": "/contacts/",
+  "/erga-pisines/": "/ta-erga-mas/",
+  "/erga/": "/ta-erga-mas/",
+  "/erotiseis/": "/syxnes-erotiseis/",
+  "/klima-attikis-sezon-pisinas/": "/pote-na-kataskevasete-pisina/",
+  "/kostos-pisinas-prokat-attiki/": "/kostos-pisinas/",
+  "/membrani-pisinas-chromata/": "/chromata-liner-pisinas/",
+  "/michanostasio-pisinas/": "/michanostasio-pisinas/",
+  "/nero-gemismatos-pisinas/": "/gemisma-pisinas/",
+  "/oikogeneiaki-pisina-me-richo/": "/oikogeneiaki-pisina/",
+  "/orthogonia-pisina-kipou/": "/pisines-prokat/",
+  "/pisina-gia-vila-airbnb/": "/pisina-gia-vila/",
+  "/pisina-prokat-athina-peiraias/": "/pisina-prokat-peiraias/",
+  "/pisina-prokat-attiki/": "/pisines-prokat-attiki/",
+  "/pisina-prokat-dytiki-attiki/": "/pisina-prokat-megara-kineta/",
+  "/pisina-prokat-glyfada-voula-varkiza/": "/pisina-prokat-glyfada/",
+  "/pisina-prokat-mesogeia/": "/pisina-prokat-pallini-gerakas/",
+  "/pisina-prokat-oropos-kapandriti/": "/pisina-prokat-oropos/",
+  "/pisina-prokat-penteli-melissia/": "/pisina-prokat-penteli-melissia/",
+  "/pisina-prokat-rafina-marathonas/": "/pisina-prokat-rafina-pikermi/",
+  "/pisina-prokat-salamina-aigina/": "/pisina-prokat-salamina/",
+  "/pisina-prokat-saronida-lavreotiki/": "/pisina-prokat-lagonisi-saronida/",
+  "/pisina-prokat-voreia-proastia/": "/pisina-prokat-kifisia/",
+  "/pisina-se-mikri-avli/": "/mikri-pisina-avli/",
+  "/pisina-se-oikopedo-me-klisi/": "/pisina-se-epiklines-oikopedo/",
+  "/pisina-se-taratsa/": "/pisina-se-polykatoikia/",
+  "/pisina-yperxeilisis/": "/pisines-me-kanali-ypercheilisis/",
+  "/pos-doulevoume/": "/kataskevi-pisinas-prokat-vimata/",
+  "/prokat-i-mpeton/": "/typoi-pisinas-kataskevi/",
+  "/spa-pisina-ydromasaz/": "/mini-pisina/",
+  "/syntirisi-pisinas/": "/syntirisi-pisinas/",
+  "/yperypsomeni-pisina/": "/yperypsomeni-pisina-prokat/"
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request) {
     const url = new URL(request.url);
-    const site = new URL(env.SITE_URL);
-    if (env.REDIRECT === "on" && url.hostname !== site.hostname && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
-      // one address for Google: the old workers.dev address and www. are moved permanently to SITE_URL
-      return Response.redirect(site.origin + url.pathname + url.search, 301);
-    }
-    if (url.pathname !== "/api/lead") return env.ASSETS.fetch(request);
-    if (request.method !== "POST") return json({ success: false, message: "POST only" }, 405);
-    const origin = request.headers.get("Origin");
-    if (origin && new URL(origin).hostname !== url.hostname) return json({ success: false, message: "bad origin" }, 403);
-
-    let form;
-    try { form = await request.formData(); } catch { return json({ success: false, message: "bad form" }, 400); }
-    const fields = [];
-    for (const [k, v] of form) {
-      const value = String(v).trim().slice(0, MAX_FIELD);
-      if (!k.startsWith("_") && value) fields.push([k.slice(0, 50), TR[value] || value]);
-    }
-    const get = (k) => (fields.find((f) => f[0] === k) || [])[1] || "";
-    if (form.get("_honey")) return json({ success: true });
-    if (!get("Όνομα") || !get("Τηλέφωνο")) return json({ success: false, message: "name and phone required" }, 400);
-
-    const english = get("Γλώσσα") === "Αγγλικά";
-    const subject = "Νέα αίτηση (Pisina Prokat - Spartakos, Αττική): " + get("Όνομα") + (english ? " (από την αγγλική σελίδα)" : "");
-    let when = "";
-    try { when = new Date().toLocaleString("el-GR", { timeZone: "Europe/Athens", dateStyle: "full", timeStyle: "short" }); } catch { when = new Date().toISOString(); }
-    const text = [
-      "Νέα αίτηση προσφοράς από την ιστοσελίδα " + url.hostname,
-      "Ημερομηνία: " + when,
-      "",
-      ...fields.map(([k, v]) => k + ": " + v),
-      "",
-      english ? "Ο πελάτης συμπλήρωσε τη φόρμα στην αγγλική έκδοση της ιστοσελίδας: όσα έγραψε ο ίδιος (π.χ. το μήνυμα) μπορεί να είναι στα αγγλικά.\n" : "",
-      "Για απάντηση καλέστε τον πελάτη στο τηλέφωνο που έδωσε" + (get("Email") ? " ή απαντήστε σε αυτό το email." : "."),
-    ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n") + "\n";
-    const replyTo = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(get("Email")) ? get("Email") : "";
-    const headers = [
-      "From: =?UTF-8?B?" + b64("Pisina Prokat - Spartakos Αττική (ιστοσελίδα)") + "?= <" + FROM + ">",
-      "To: <" + TO + ">",
-      replyTo && "Reply-To: <" + replyTo + ">",
-      "Subject: =?UTF-8?B?" + b64(subject) + "?=",
-      "Date: " + new Date().toUTCString(),
-      "Message-ID: <" + crypto.randomUUID() + "@spartakos-pisina.com>",
-      "MIME-Version: 1.0",
-      "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
-    ].filter(Boolean);
-    const raw = headers.join("\r\n") + "\r\n\r\n" + b64(text).replace(/.{76}/g, "$&\r\n");
-
-    try {
-      await env.LEAD.send(new EmailMessage(FROM, TO, raw));
-    } catch (e) {
-      console.error("lead email failed", e && e.message);
-      return json({ success: false, message: "send failed" }, 502);
-    }
-    return json({ success: true });
+    let path = url.pathname;
+    if (!path.endsWith("/") && !/\.[a-z0-9]+$/i.test(path)) path += "/";
+    const target = TARGET[path] || (path === "/robots.txt" ? path : /^\/sitemap.*\.xml$/.test(path) ? "/sitemap.xml"
+      : path === "/en" || path.startsWith("/en/") ? "/en/" : "/");
+    return new Response(null, { status: 301, headers: { Location: MAIN + target, "Cache-Control": "public, max-age=86400" } });
   },
 };
-
-function b64(s) {
-  let bin = "";
-  for (const byte of new TextEncoder().encode(s)) bin += String.fromCharCode(byte);
-  return btoa(bin);
-}
-
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
